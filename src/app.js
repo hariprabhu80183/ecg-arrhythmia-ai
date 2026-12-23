@@ -192,7 +192,7 @@ function modelCard(m) {
   line('train_loss', maxL, '#79c0ff'); line('val_macro_f1', 1, '#3fb950');
   c.fillStyle = '#8792a6'; c.font = '11px sans-serif'; c.fillText('epoch →', W - 60, H - 4);
   c.fillStyle = '#79c0ff'; c.fillText('loss', 34, H - 4); c.fillStyle = '#3fb950'; c.fillText('val macro-F1', 70, H - 4);
-  $('#mcNote').innerHTML = `Protocol: ${m.protocol}. Trained on ${m.train_beats.toLocaleString()} beats from 22 patients (DS1), tested on ${m.test_beats.toLocaleString()} beats from 22 <b>different</b> patients (DS2). ` +
+  $('#mcNote').innerHTML = `Protocol: ${m.protocol}. Trained on ${m.train_beats.toLocaleString()} beats from 18 patients (DS1, with 4 more held out for model selection), tested on ${m.test_beats.toLocaleString()} beats from 22 <b>different</b> patients (DS2). ` +
     'Inter-patient scores are much lower than random-split scores reported in many papers. That is expected: random splits leak the same patient into train and test.';
 }
 

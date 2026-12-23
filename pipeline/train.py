@@ -16,7 +16,7 @@ import torch
 from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_support
 from torch import nn
 
-from data import CLASSES, DEMO_RECORDS, DS1, DS2, demo_segment, extract_beats, load_record, synthetic_record
+from data import CLASSES, DEMO_RECORDS, DS1, DS2, VAL, demo_segment, extract_beats, load_record, synthetic_record
 from model import BeatCNN
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,18 +56,20 @@ def main():
         if not (data_dir / "100.hea").exists():
             print("Downloading MIT-BIH from PhysioNet ...")
             wfdb.dl_database("mitdb", str(data_dir), records=[str(r) for r in DS1 + DS2])
-    _, X, R, y = load_split(DS1 if not args.synthetic else DS1[:6], data_dir, args.synthetic)
+    train_ids = [r for r in DS1 if r not in VAL] if not args.synthetic else DS1[:5]
+    val_ids = VAL if not args.synthetic else DS1[5:7]
+    _, X, R, y = load_split(train_ids, data_dir, args.synthetic)
+    _, Xv, Rv, yv = load_split(val_ids, data_dir, args.synthetic)
     test_records, Xt, Rt, yt = load_split(DS2 if not args.synthetic else DS2[:4], data_dir, args.synthetic)
     print(f"train beats {len(y)}  {np.bincount(y, minlength=4)}   test beats {len(yt)}  {np.bincount(yt, minlength=4)}")
 
-    # 10 % of DS1 for model selection (never touches DS2)
-    idx = np.random.permutation(len(y))
-    nv = len(y) // 10
-    va, tr = idx[:nv], idx[nv:]
+    # model selection on held-out DS1 *patients* (never touches DS2)
+    tr = np.arange(len(y))
     model = BeatCNN(4, R[tr].mean(0), R[tr].std(0) + 1e-6)
     counts = np.bincount(y[tr], minlength=4).astype(np.float32)
     weights = torch.tensor((counts.sum() / np.maximum(counts, 1)) ** 0.5, dtype=torch.float32)
-    weights /= weights.mean()
+    weights /= weights[0]
+    weights[3] = min(float(weights[3]), 2.0)  # F is rare and patient-specific; don't let it dominate
     loss_fn = nn.CrossEntropyLoss(weight=weights)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=3e-3, total_steps=args.epochs * (len(tr) // 256 + 1))
@@ -92,8 +94,8 @@ def main():
             opt.step()
             sched.step()
             total += loss.item() * len(b)
-        vp = evaluate(model, X[va], R[va], y[va])
-        vf1 = f1_score(y[va], vp, average="macro", labels=[0, 1, 2, 3], zero_division=0)
+        vp = evaluate(model, Xv, Rv, yv)
+        vf1 = f1_score(yv, vp, average="macro", labels=[0, 1, 2, 3], zero_division=0)
         curves.append({"epoch": ep, "train_loss": round(total / len(tr), 4), "val_macro_f1": round(float(vf1), 4)})
         print(f"epoch {ep:2d}  loss {total / len(tr):.4f}  val macro-F1 {vf1:.4f}  ({time.time() - t0:.0f}s)")
         if vf1 > best_f1:
@@ -110,6 +112,7 @@ def main():
         "protocol": "inter-patient (de Chazal DS1 -> DS2), AAMI EC57 classes",
         "classes": CLASSES,
         "train_beats": int(len(tr)),
+        "val_beats": int(len(yv)),
         "test_beats": int(len(yt)),
         "params": int(sum(x.numel() for x in model.parameters())),
         "accuracy": round(float((pt == yt).mean()), 4),
@@ -125,7 +128,7 @@ def main():
     out = ROOT / "public" / "model" / "ecg_cnn.onnx"
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(
-        model, (torch.zeros(1, 1, 256), torch.ones(1, 4)), str(out),
+        model, (torch.zeros(1, 1, 256), torch.ones(1, 5)), str(out),
         input_names=["beat", "rr"], output_names=["logits", "cam"],
         dynamic_axes={"beat": {0: "n"}, "rr": {0: "n"}, "logits": {0: "n"}, "cam": {0: "n"}},
         opset_version=17, dynamo=False,

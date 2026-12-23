@@ -24,6 +24,7 @@ AAMI = {
     "F": "F",
 }
 DS1 = [101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 122, 124, 201, 203, 205, 207, 208, 209, 215, 220, 223, 230]
+VAL = [106, 116, 201, 223]  # held-out DS1 patients for model selection
 DS2 = [100, 103, 105, 111, 113, 117, 121, 123, 200, 202, 210, 212, 213, 214, 219, 221, 222, 228, 231, 232, 233, 234]
 
 
@@ -55,9 +56,13 @@ def load_record(rec: int, data_dir: Path) -> Record:
     return Record(str(rec), sig.astype(np.float32), np.asarray(ann.sample)[keep], [ann.symbol[i] for i in keep])
 
 
-def rr_features(peaks: np.ndarray, fs: int = FS) -> np.ndarray:
-    """Per-beat [pre-RR, post-RR, local mean RR (previous 10), pre-RR / local] in seconds.
+def rr_features(peaks: np.ndarray, fs: int = FS) -> tuple[np.ndarray, np.ndarray]:
+    """RR-interval features per beat.
 
+    Returns (display [n, 4] in seconds: pre, post, local mean of previous 10, pre/local)
+    and (model [n, 5]: pre, post and local divided by the patient's mean RR, pre/local, post/pre).
+    Dividing by each patient's own mean RR removes the person-to-person heart-rate offset,
+    the key trick for inter-patient generalisation (prematurity matters, not absolute RR).
     The browser demo ships these exact values, so training and inference match.
     """
     rr = np.diff(peaks) / fs
@@ -72,7 +77,10 @@ def rr_features(peaks: np.ndarray, fs: int = FS) -> np.ndarray:
     for i in range(n):
         lo = max(1, i - 9)
         local[i] = pre[lo : i + 1].mean() if i >= 1 else pre[0]
-    return np.stack([pre, post, local, pre / np.maximum(local, 1e-3)], 1).astype(np.float32)
+    mean_rr = float(np.median(rr)) if len(rr) else 0.8
+    display = np.stack([pre, post, local, pre / np.maximum(local, 1e-3)], 1).astype(np.float32)
+    model = np.stack([pre / mean_rr, post / mean_rr, local / mean_rr, pre / np.maximum(local, 1e-3), post / np.maximum(pre, 1e-3)], 1)
+    return display, np.clip(model, 0, 5).astype(np.float32)
 
 
 def zscore(w: np.ndarray) -> np.ndarray:
@@ -81,7 +89,7 @@ def zscore(w: np.ndarray) -> np.ndarray:
 
 def extract_beats(rec: Record) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (windows [n, 256], rr [n, 4], labels [n]) for AAMI-labelled beats."""
-    rr = rr_features(rec.peaks)
+    _, rr = rr_features(rec.peaks)
     X, R, y = [], [], []
     for i, (p, s) in enumerate(zip(rec.peaks, rec.symbols)):
         if s not in AAMI or p - PRE < 0 or p + POST > len(rec.signal):
@@ -139,7 +147,7 @@ def demo_segment(rec, seconds=60):
         score = len(kinds) * 1000 + sum(l != "N" for _, l in sel)
         if score > best_score:
             best, best_score = start, score
-    rr = rr_features(rec.peaks)
+    rr, feats = rr_features(rec.peaks)
     keep = [i for i, p in enumerate(rec.peaks) if best + 100 <= p < best + n - 160]
     return {
         "name": rec.name,
@@ -149,7 +157,8 @@ def demo_segment(rec, seconds=60):
         "scale": 1000,
         "signal": np.round(rec.signal[best : best + n] * 1000).astype(int).tolist(),
         "beats": [
-            {"i": int(rec.peaks[k] - best), "label": labels[k], "rr": [round(float(v), 4) for v in rr[k]]}
+            {"i": int(rec.peaks[k] - best), "label": labels[k], "rr": [round(float(v), 4) for v in rr[k]],
+             "f": [round(float(v), 5) for v in feats[k]]}
             for k in keep
         ],
     }

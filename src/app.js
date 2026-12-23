@@ -14,11 +14,12 @@ async function classify(rec) {
   const sig = rec.signal;
   const n = rec.beats.length;
   const beat = new Float32Array(n * WIN);
-  const rr = new Float32Array(n * 4);
-  rec.beats.forEach((b, k) => { beat.set(beatWindow(sig, b.i, rec.scale), k * WIN); rr.set(b.rr, k * 4); });
+  const NF = rec.beats[0]?.f?.length || 4; // RR features fed to the model
+  const rr = new Float32Array(n * NF);
+  rec.beats.forEach((b, k) => { beat.set(beatWindow(sig, b.i, rec.scale), k * WIN); rr.set(b.f || b.rr, k * NF); });
   const out = await S.session.run({
     beat: new ort.Tensor('float32', beat, [n, 1, WIN]),
-    rr: new ort.Tensor('float32', rr, [n, 4]),
+    rr: new ort.Tensor('float32', rr, [n, NF]),
   });
   const L = out.cam.dims[2];
   return rec.beats.map((b, k) => {

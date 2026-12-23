@@ -1,5 +1,5 @@
 {
- "trained": "2026-12-23 06:35 UTC",
+ "trained": "2026-12-23 06:53 UTC",
  "synthetic": false,
  "protocol": "inter-patient (de Chazal DS1 -> DS2), AAMI EC57 classes",
  "classes": [
@@ -8,133 +8,134 @@
   "V",
   "F"
  ],
- "train_beats": 45894,
+ "train_beats": 41988,
+ "val_beats": 9005,
  "test_beats": 49684,
- "params": 56916,
- "accuracy": 0.8171,
- "macro_f1": 0.4051,
+ "params": 56920,
+ "accuracy": 0.847,
+ "macro_f1": 0.407,
  "per_class": {
   "N": {
-   "precision": 0.9626,
-   "recall": 0.8447,
-   "f1": 0.8998,
+   "precision": 0.964,
+   "recall": 0.8775,
+   "f1": 0.9187,
    "support": 44239
   },
   "S": {
-   "precision": 0.0865,
-   "recall": 0.0936,
-   "f1": 0.0899,
+   "precision": 0.1737,
+   "recall": 0.0915,
+   "f1": 0.1198,
    "support": 1837
   },
   "V": {
-   "precision": 0.4695,
-   "recall": 0.9475,
-   "f1": 0.6278,
+   "precision": 0.4238,
+   "recall": 0.9606,
+   "f1": 0.5881,
    "support": 3220
   },
   "F": {
-   "precision": 0.0017,
-   "recall": 0.0103,
-   "f1": 0.0029,
+   "precision": 0.0009,
+   "recall": 0.0026,
+   "f1": 0.0013,
    "support": 388
   }
  },
  "confusion": [
   [
-   37370,
-   1797,
-   2755,
-   2317
+   38819,
+   774,
+   3509,
+   1137
   ],
   [
-   1047,
-   172,
-   596,
-   22
+   1065,
+   168,
+   594,
+   10
   ],
   [
-   117,
-   20,
-   3051,
-   32
+   100,
+   25,
+   3093,
+   2
   ],
   [
-   287,
+   285,
    0,
-   97,
-   4
+   102,
+   1
   ]
  ],
  "curves": [
   {
    "epoch": 1,
-   "train_loss": 0.8455,
-   "val_macro_f1": 0.4371
+   "train_loss": 0.8097,
+   "val_macro_f1": 0.4079
   },
   {
    "epoch": 2,
-   "train_loss": 0.4151,
-   "val_macro_f1": 0.7823
+   "train_loss": 0.3357,
+   "val_macro_f1": 0.4286
   },
   {
    "epoch": 3,
-   "train_loss": 0.2792,
-   "val_macro_f1": 0.5697
+   "train_loss": 0.2478,
+   "val_macro_f1": 0.4744
   },
   {
    "epoch": 4,
-   "train_loss": 0.2271,
-   "val_macro_f1": 0.7467
+   "train_loss": 0.1914,
+   "val_macro_f1": 0.4673
   },
   {
    "epoch": 5,
-   "train_loss": 0.1936,
-   "val_macro_f1": 0.7844
+   "train_loss": 0.1651,
+   "val_macro_f1": 0.5095
   },
   {
    "epoch": 6,
-   "train_loss": 0.168,
-   "val_macro_f1": 0.8451
+   "train_loss": 0.1457,
+   "val_macro_f1": 0.5195
   },
   {
    "epoch": 7,
-   "train_loss": 0.1499,
-   "val_macro_f1": 0.8897
+   "train_loss": 0.1282,
+   "val_macro_f1": 0.5066
   },
   {
    "epoch": 8,
-   "train_loss": 0.1363,
-   "val_macro_f1": 0.6671
+   "train_loss": 0.1188,
+   "val_macro_f1": 0.5128
   },
   {
    "epoch": 9,
-   "train_loss": 0.1249,
-   "val_macro_f1": 0.7802
+   "train_loss": 0.1113,
+   "val_macro_f1": 0.5168
   },
   {
    "epoch": 10,
-   "train_loss": 0.1157,
-   "val_macro_f1": 0.8803
+   "train_loss": 0.0922,
+   "val_macro_f1": 0.5265
   },
   {
    "epoch": 11,
-   "train_loss": 0.1056,
-   "val_macro_f1": 0.8891
+   "train_loss": 0.0868,
+   "val_macro_f1": 0.511
   },
   {
    "epoch": 12,
-   "train_loss": 0.0892,
-   "val_macro_f1": 0.9002
+   "train_loss": 0.0786,
+   "val_macro_f1": 0.5207
   },
   {
    "epoch": 13,
-   "train_loss": 0.0817,
-   "val_macro_f1": 0.908
+   "train_loss": 0.0706,
+   "val_macro_f1": 0.5137
   },
   {
    "epoch": 14,
-   "train_loss": 0.0817,
-   "val_macro_f1": 0.9048
+   "train_loss": 0.0719,
+   "val_macro_f1": 0.5507
   }
  ],
  "onnx_kb": 225

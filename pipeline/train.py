@@ -42,7 +42,7 @@ def evaluate(model, X, R, y, bs=1024):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true")
-    ap.add_argument("--epochs", type=int, default=14)
+    ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--data-dir", default=str(ROOT / ".mitdb"))
     args = ap.parse_args()
     torch.manual_seed(0)
@@ -67,7 +67,7 @@ def main():
     tr = np.arange(len(y))
     model = BeatCNN(4, R[tr].mean(0), R[tr].std(0) + 1e-6)
     counts = np.bincount(y[tr], minlength=4).astype(np.float32)
-    weights = torch.tensor((counts.sum() / np.maximum(counts, 1)) ** 0.5, dtype=torch.float32)
+    weights = torch.tensor((counts.sum() / np.maximum(counts, 1)) ** 0.7, dtype=torch.float32)
     weights = weights / weights[0].item()
     weights[3] = min(float(weights[3]), 2.0)  # F is rare and patient-specific; don't let it dominate
     loss_fn = nn.CrossEntropyLoss(weight=weights)
@@ -83,8 +83,18 @@ def main():
         for i in range(0, len(tr), 256):
             b = perm[i : i + 256]
             xb = Xtr[b]
-            # augmentation: amplitude scale, small time shift, gaussian noise
-            xb = xb * (1 + 0.1 * torch.randn(len(b), 1, 1))
+            # augmentation: time-stretch, amplitude scale, baseline drift, small shift, gaussian noise
+            if np.random.rand() < 0.5:
+                s = float(np.random.uniform(0.88, 1.12))
+                xb = torch.nn.functional.interpolate(xb, scale_factor=s, mode="linear", align_corners=False)
+                L = xb.shape[-1]
+                c0 = int(round(99 * s)) - 99
+                xb = xb[..., c0 : c0 + 256] if L >= 256 + max(c0, 0) and c0 >= 0 else torch.nn.functional.pad(xb, (max(0, -c0), 0))[..., :256]
+                if xb.shape[-1] < 256:
+                    xb = torch.nn.functional.pad(xb, (0, 256 - xb.shape[-1]), mode="replicate")
+            ph = torch.rand(len(b), 1, 1) * 6.28
+            xb = xb + 0.3 * torch.sin(torch.linspace(0, 3.14, 256) * torch.rand(len(b), 1, 1) * 2 + ph)
+            xb = xb * (1 + 0.15 * torch.randn(len(b), 1, 1))
             xb = torch.roll(xb, int(np.random.randint(-5, 6)), dims=-1)
             xb = xb + 0.05 * torch.randn_like(xb)
             logits, _ = model(xb, Rtr[b])

@@ -1,7 +1,7 @@
 """1D-CNN for single-beat classification with built-in Class Activation Maps.
 
 Architecture: 4 conv blocks -> global average pooling, concatenated with
-standardised RR-interval features -> one linear layer.
+an MLP embedding of standardised RR-interval features -> one linear layer.
 Because the head is a single linear layer over the pooled conv features,
 CAM_k(t) = sum_c W[k, c] * A_c(t) is exact for the waveform branch, and we
 export it as a second ONNX output so the browser can draw explanations.
@@ -31,7 +31,8 @@ class BeatCNN(nn.Module):
             block(64, 128, 3, False),  # 32
         )
         self.dropout = nn.Dropout(0.5)
-        self.head = nn.Linear(128 + N_RR, n_classes)
+        self.rr_mlp = nn.Sequential(nn.Linear(N_RR, 32), nn.ReLU(inplace=True), nn.Linear(32, 16), nn.ReLU(inplace=True))
+        self.head = nn.Linear(128 + 16, n_classes)
         self.register_buffer("rr_mean", torch.as_tensor(rr_mean if rr_mean is not None else [0.0] * N_RR, dtype=torch.float32))
         self.register_buffer("rr_std", torch.as_tensor(rr_std if rr_std is not None else [1.0] * N_RR, dtype=torch.float32))
 
@@ -39,7 +40,7 @@ class BeatCNN(nn.Module):
         a = self.features(beat)                     # [N, 128, 32]
         pooled = a.mean(-1)                         # [N, 128]
         rrn = (rr - self.rr_mean) / self.rr_std     # [N, 5]
-        logits = self.head(self.dropout(torch.cat([pooled, rrn], 1)))
+        logits = self.head(self.dropout(torch.cat([pooled, self.rr_mlp(rrn)], 1)))
         w = self.head.weight[:, :128]               # [K, 128]
         cam = torch.einsum("kc,nct->nkt", w, a)     # [N, K, 32]
         return logits, cam

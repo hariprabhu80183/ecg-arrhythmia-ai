@@ -33,7 +33,7 @@ jobs:
           path: .mitdb
           key: mitdb-v1
       - name: Train on DS1, evaluate on unseen patients (DS2), export ONNX
-        run: cd pipeline && python train.py --epochs 14
+        run: cd pipeline && python train.py --epochs 20
       - name: Commit model + metrics
         run: |
           git config user.name "github-actions[bot]"

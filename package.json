@@ -1,0 +1,9 @@
+{
+  "name": "ecg-arrhythmia-ai",
+  "version": "1.0.0",
+  "description": "Beat-level ECG arrhythmia classification (1D-CNN, MIT-BIH, inter-patient) running in the browser with ONNX Runtime Web",
+  "type": "module",
+  "scripts": { "test": "node --test tests/*.test.js", "dev": "npx serve ." },
+  "license": "MIT",
+  "author": "Hari Prabhu Naraharisetty"
+}

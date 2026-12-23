@@ -1,0 +1,44 @@
+name: Train model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["pipeline/**", ".github/workflows/train.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: train
+  cancel-in-progress: true
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install (CPU-only PyTorch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r pipeline/requirements.txt
+      - name: Cache MIT-BIH
+        uses: actions/cache@v4
+        with:
+          path: .mitdb
+          key: mitdb-v1
+      - name: Train on DS1, evaluate on unseen patients (DS2), export ONNX
+        run: cd pipeline && python train.py --epochs 14
+      - name: Commit model + metrics
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/model public/data
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "model: retrain 1D-CNN ($(date -u +%F))"
+          git push

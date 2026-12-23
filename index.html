@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ECG Arrhythmia AI · 1D-CNN running in your browser</title>
+  <meta name="description" content="Beat-by-beat arrhythmia classification on real MIT-BIH ECGs with a 1D-CNN, explained with class activation maps. Runs in the browser." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫀</text></svg>" />
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1><span class="pulse">♥</span> ECG Arrhythmia <span class="grad">AI</span></h1>
+      <p>A 1D-CNN classifies every heartbeat of real MIT-BIH recordings <b>in your browser</b> and shows <b>why</b>, using class activation maps.
+        All demo patients were <b>never seen in training</b>.</p>
+    </div>
+    <div class="right">
+      <span id="status" class="pill">loading model…</span>
+      <a class="gh" href="https://github.com/hariprabhu80183/ecg-arrhythmia-ai" target="_blank" rel="noopener">★ GitHub</a>
+    </div>
+  </header>
+
+  <section class="controls">
+    <label>Patient record <select id="record"></select></label>
+    <span id="recDesc" class="dim"></span>
+    <div class="group">
+      <button id="play" class="primary">❚❚ Pause</button>
+      <label>Speed <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+      <button id="nextAbn">⏭ Next abnormal beat</button>
+    </div>
+  </section>
+
+  <main class="grid">
+    <section class="card monitor-card">
+      <div class="monitor-head">
+        <div class="vitals">
+          <div><span class="lbl">HR</span><span id="hr" class="hr">--</span><span class="unit">bpm</span></div>
+          <div><span class="lbl">Lead</span><span class="val">MLII</span></div>
+          <div><span class="lbl">Time</span><span id="clock" class="val">0:00</span></div>
+        </div>
+        <div id="counts" class="counts"></div>
+      </div>
+      <canvas id="monitor"></canvas>
+      <div class="legend" id="legend"></div>
+      <canvas id="timeline" title="Click to jump"></canvas>
+      <p class="dim small">Letters above each beat show the model's prediction. <span class="x">✗</span> marks disagreement with the cardiologists' annotation. Click a beat to inspect it.</p>
+    </section>
+
+    <section class="card inspector">
+      <h2>Beat inspector</h2>
+      <div id="inspEmpty" class="dim">Pause, or click any beat on the monitor.</div>
+      <div id="insp" hidden>
+        <div class="verdict"><span id="iPred" class="big"></span><span id="iTruth" class="dim"></span></div>
+        <canvas id="beat"></canvas>
+        <div class="camkey"><span>low</span><i></i><span>high evidence</span><span class="dim">(CAM for the predicted class)</span></div>
+        <div id="probs" class="probs"></div>
+        <div id="rr" class="rr"></div>
+        <p id="iDesc" class="desc"></p>
+      </div>
+    </section>
+
+    <section class="card modelcard">
+      <h2>Model card <span class="dim" id="mcSub"></span></h2>
+      <div class="mc-grid">
+        <div>
+          <div class="kpis" id="kpis"></div>
+          <table id="perClass"></table>
+        </div>
+        <div>
+          <h3>Confusion matrix <span class="dim">(rows = truth, test set)</span></h3>
+          <div id="cm" class="cm"></div>
+        </div>
+        <div>
+          <h3>Training <span class="dim">(loss · val macro-F1)</span></h3>
+          <canvas id="curves"></canvas>
+        </div>
+      </div>
+      <p class="dim small" id="mcNote"></p>
+    </section>
+  </main>
+
+  <footer>Built by <a href="https://www.linkedin.com/in/hari-prabhu-naraharisetty-46572b336" target="_blank" rel="noopener">Hari Prabhu Naraharisetty</a> · B.Tech AI &amp; Data Science · Data: MIT-BIH Arrhythmia Database (PhysioNet) · <b>Research demo, not a medical device.</b></footer>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

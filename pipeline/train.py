@@ -68,7 +68,7 @@ def main():
     model = BeatCNN(4, R[tr].mean(0), R[tr].std(0) + 1e-6)
     counts = np.bincount(y[tr], minlength=4).astype(np.float32)
     weights = torch.tensor((counts.sum() / np.maximum(counts, 1)) ** 0.5, dtype=torch.float32)
-    weights /= weights[0]
+    weights = weights / weights[0].item()
     weights[3] = min(float(weights[3]), 2.0)  # F is rare and patient-specific; don't let it dominate
     loss_fn = nn.CrossEntropyLoss(weight=weights)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
